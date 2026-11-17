@@ -1,11 +1,8 @@
 from math import cos, hypot, radians
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from navigation_session import get_route, update_state
-
-router = APIRouter()
+from navigation_session import get_route, update_state, clear_route
 
 EARTH_RADIUS_M = 6371000
 OFF_ROUTE_THRESHOLD_M = 10.0
@@ -45,7 +42,6 @@ class RequestData(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     heading: float | None = Field(default=None, ge=0, le=360)
     timestamp: str
-
 
 # 응답 데이터
 class NextInstruction(BaseModel):
@@ -202,30 +198,18 @@ def get_next_instruction(
     return next_instruction
 
 
-# 위치 갱신 API
-@router.post(
-    "/location",
-    response_model=ResponseData,
-    response_model_exclude_none=True
-)
 def get_location(data: RequestData):
 
     # 1. 저장된 경로 불러오기
     route_data = get_route()
 
     if not route_data or not route_data.get("route_points"):
-        raise HTTPException(
-            status_code=409,
-            detail="경로가 없습니다. /route를 먼저 호출하세요."
-        )
+        raise ValueError("경로가 없습니다. request/route를 먼저 호출하세요.")
 
     route_points = route_data["route_points"]
 
     if len(route_points) < 2:
-        raise HTTPException(
-            status_code=409,
-            detail="저장된 경로 좌표가 부족합니다."
-        )
+        raise ValueError("저장된 경로 좌표가 부족합니다.")
 
     # 2. 현재 GPS를 경로에 매칭
     previous_progress = float(
@@ -256,11 +240,8 @@ def get_location(data: RequestData):
         distance_to_goal < ARRIVAL_THRESHOLD_M
         and matched["progress_m"] >= max(0.0, route_length - 15.0)
     ):
-        update_state(
-            status="ARRIVED",
-            progress_m=route_length,
-            off_route_count=0
-        )
+        clear_route()
+        print("목적지 도착: 내비게이션 세션 종료")
 
         return ResponseData(
             status="ARRIVED",

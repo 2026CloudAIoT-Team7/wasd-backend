@@ -1,18 +1,15 @@
 import os
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from navigation_session import save_route
 import requests
-
-router = APIRouter()
-os.environ["TMAP_APP_KEY"] = "l51QqG7rWs4PRj6GkPvBl4dOidWekwXq6BXXlUE2"  # 환경 변수에 TMAP 앱 키 설정
 
 # 요청 데이터 정의
 class Location(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    heading: float | None = Field(default=None, ge=0, le=360)
 
 class RequestData(BaseModel):
     current: Location
@@ -27,9 +24,11 @@ class ResponseData(BaseModel):
     estimated_time_sec: int
     route_points: list[RoutePoint]
 
-# API 엔드포인트 정의
-@router.post("/route", response_model=ResponseData)
+
 def get_route_points(data: RequestData):
+    if not os.environ.get("TMAP_APP_KEY"):
+        raise ValueError("TMAP_APP_KEY 환경 변수가 설정되지 않았습니다.")
+    
     try:
         response = requests.post(
             "https://apis.openapi.sk.com/tmap/routes/pedestrian",
@@ -52,9 +51,23 @@ def get_route_points(data: RequestData):
         )
         response.raise_for_status()
     except requests.Timeout as exc:
-        raise HTTPException(status_code=504, detail="TMAP API 요청 시간이 초과되었습니다.") from exc
+        raise RuntimeError(
+            f"TMAP API 요청 시간 초과: {exc}"
+        ) from exc
+
+    except requests.HTTPError as exc:
+        response = exc.response
+        status = response.status_code if response is not None else "UNKNOWN"
+        body = response.text[:1000] if response is not None else ""
+
+        raise RuntimeError(
+            f"TMAP HTTP 오류 {status}: {body}"
+        ) from exc
+
     except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail="TMAP API 요청에 실패했습니다.") from exc
+        raise RuntimeError(
+            f"TMAP 연결 오류 ({type(exc).__name__}): {exc}"
+        ) from exc
 
     try:
         features = response.json()["features"]
@@ -110,4 +123,4 @@ def get_route_points(data: RequestData):
         # TMAP 좌표 순서는 [경도, 위도]
         return ResponseData(**response_data)
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="TMAP API 응답 형식이 올바르지 않습니다.") from exc
+        raise RuntimeError("TMAP API 응답 형식이 올바르지 않습니다.") from exc
