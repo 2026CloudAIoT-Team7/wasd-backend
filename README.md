@@ -1,6 +1,7 @@
 # 코드 상세 및 테스트 방법
 
 mqtt 방식 : mqtt over TCP(Websocket 사용X, 웹브라우저 모니터링 만들지 않는 이상 필요없음)
+notion api 명세 페이지에 tmap api key 넣어놨습니다.
 
 ## 코드 상세
 
