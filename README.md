@@ -36,7 +36,7 @@ notion api 명세 페이지에 tmap api key 넣어놨습니다.
 
 ## request/response 형식
 
-### Route 요청
+### Route 요청 - topic : request/route
 
 ```json
 {
@@ -53,7 +53,7 @@ notion api 명세 페이지에 tmap api key 넣어놨습니다.
 }
 ```
 
-### Location 요청
+### Location 요청 - topic : request/location
 ```json
 {
   "latitude": 37.4905,
