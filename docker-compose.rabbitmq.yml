@@ -1,0 +1,17 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: navigationcloud-rabbitmq
+    ports:
+      - "127.0.0.1:61613:61613"  # STOMP TCP (Python)
+      - "127.0.0.1:15674:15674"  # STOMP over WebSocket (optional)
+      - "127.0.0.1:15672:15672"  # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aiot}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    restart: unless-stopped
+volumes:
+  rabbitmq_data:

@@ -1,4 +1,4 @@
-paho_mqtt==2.2.0
+stomp.py>=8.0,<10
 pydantic==2.14.3
 python-dotenv==1.2.4
 Requests==2.34.2

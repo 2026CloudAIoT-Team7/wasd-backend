@@ -204,7 +204,7 @@ def get_location(data: RequestData):
     route_data = get_route()
 
     if not route_data or not route_data.get("route_points"):
-        raise ValueError("경로가 없습니다. request/route를 먼저 호출하세요.")
+        raise ValueError("경로가 없습니다. route를 먼저 호출하세요.")
 
     route_points = route_data["route_points"]
 
