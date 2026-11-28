@@ -253,3 +253,37 @@ python stomp_test.py get
 - `/topic/` 응답은 구독자가 없으면 일반적으로 전달되지 않으며 사용자별 분리도 없음
 - GPS 측정 오차에 따른 경로 매칭 정확도 검증 필요
 - 실제 보행 환경에서 경로 이탈 및 도착 판정 검증 필요
+
+## REST API
+
+프로젝트 루트에서 `requirements.txt`의 패키지를 설치하고 `python -u rest_api.py`를 실행합니다.
+기본 주소는 `http://127.0.0.1:8000`이며 `REST_HOST`와 `REST_PORT`로 변경할 수 있습니다.
+경로 및 위치 API는 기존 내비게이션 서버와 RabbitMQ를 사용합니다.
+
+### 목적지 검색
+
+`GET /destination/search`는 아래 쿼리 파라미터를 받습니다. TMAP 장소 통합 검색에서
+검색어에 맞는 장소를 현재 위치에서 가까운 순으로 반환합니다. 게이트웨이의 `TMAP_APP_KEY`를 사용하며
+목적지 검색은 RabbitMQ 연결 없이 호출할 수 있습니다.
+
+| 파라미터 | 타입 | 조건 |
+| --- | --- | --- |
+| `search_query` | 문자열 | 필수, 공백만 입력할 수 없음 |
+| `top_k` | 정수 | 선택, 기본값 3, 범위 1~5 |
+| `current_latitude` | 실수 | 필수, WGS84 위도 -90~90 |
+| `current_longitude` | 실수 | 필수, WGS84 경도 -180~180 |
+
+```bash
+curl -G 'http://127.0.0.1:8000/destination/search' \
+  --data-urlencode 'search_query=숭실대학교' \
+  --data-urlencode 'current_latitude=37.4963' \
+  --data-urlencode 'current_longitude=126.9574'
+```
+
+응답은 `{"search_results": [...]}` 형식입니다. 각 항목에는 TMAP 장소 ID인
+`place_id`, 장소명 `name`, 주소 `address`, WGS84 좌표 `latitude`와 `longitude`가 있습니다.
+도로명 주소를 우선 사용하며, 도로명 주소가 비어 있으면 지번 주소를 사용합니다.
+
+검색 결과가 없으면 HTTP `200`과 `{"search_results":[]}`를 반환합니다.
+잘못된 쿼리 인코딩은 `400`, 누락되거나 잘못된 필드 값은 `422`, 앱 키 미설정은 `503`,
+TMAP 연결 또는 응답 오류는 `502`, 시간 초과는 `504`로 반환합니다.
